@@ -180,44 +180,81 @@ function generateRandomCoord() {
   };
 }
 
-function step(node, fromCoord) {
+function step(node, fromCoord, isPlaying = false) {
   const toCoord = generateRandomCoord();
 
-  const animation = node.animate([
-    { transform: `matrix(${fromCoord.i.x}, ${fromCoord.i.y}, ${fromCoord.j.x}, ${fromCoord.j.y}, ${fromCoord.i.x}, ${fromCoord.i.y})` },
-    { transform: `matrix(${toCoord.i.x}, ${toCoord.i.y}, ${toCoord.j.x}, ${toCoord.j.y}, 100, 0)` },
-  ], {
-    duration: 1000,
-    fill: "forwards"
-  });
+  let animation;
 
-  animation.onfinish = () => {
-    animation.commitStyles();
-    animation.cancel();
-    step(node, toCoord);
-  };
+  if(isPlaying === true) {
+    animation = node.animate([
+        { transform: `matrix(${fromCoord.i.x}, ${fromCoord.i.y}, ${fromCoord.j.x}, ${fromCoord.j.y}, ${fromCoord.i.x}, ${fromCoord.i.y})` },
+        { transform: `matrix(${toCoord.i.x}, ${toCoord.i.y}, ${toCoord.j.x}, ${toCoord.j.y}, 100, 0)` },
+      ], {
+      duration: 1000,
+      fill: "forwards"
+    });
+  
+    animation.onfinish = () => {
+      animation.commitStyles();
+      animation.cancel();
+      step(node, toCoord, true)
+    }
+  } else {
+    animation.onfinish = () => {
+      animation.commitStyles();
+      animation.cancel();
+    }
+  }
 }
 
-const divEl = document.querySelector('.div-trigger');
-
-step(divEl, DEFAULT_COOR);
+const divEl = document.querySelector('.div-trigger')
 
 // TODO: Create Panel for choosing variations animations demo transform vector on using linear algebra.
 
-// const chooseCard = document.querySelectorAll(".card__choose-animation");
+const SELECT_LIMIT = 2;
+const animationsContainer = document.querySelector(".card__choose-animations");
+const cards = [...animationsContainer.querySelectorAll(".card__choose-animation")];
+const btnPlay = document.querySelector(".btn-accent");
 
-// chooseCard.forEach((card, index) => {
-//   let unionAnimations = ["Scale", "Rotate", "Translate", "Skew"]
-//   if(unionAnimations[index] === "Scale") {
-//     card.classList.add("active")
-//   }
-//   card.addEventListener("click", () => {
-//     card.classList.add("active")
+const selectedIds = new Set(["trans-scale"]);
 
-//     if(unionAnimations[index] === "Scale") {
-//       card.classList.remove("active")
-//     }
-//   })
-// })
+function renderSelection() {
+  cards.forEach((card) => {
+    card.classList.toggle("active", selectedIds.has(card.id));
+  });
+
+  btnPlay.classList.toggle("active", selectedIds.size === SELECT_LIMIT);
+}
+
+animationsContainer.addEventListener("click", (event) => {
+  const card = event.target.closest(".card__choose-animation");
+  if (!card) return;
+
+  const { id } = card;
+
+  if(selectedIds.has(id) && selectedIds.size === 1) return;
+
+  if (selectedIds.has(id)) {
+    selectedIds.delete(id);
+  } else if (selectedIds.size < SELECT_LIMIT) {
+    selectedIds.add(id);
+  } else {
+    const oldestId = selectedIds.values().next().value;
+    selectedIds.delete(oldestId);
+    selectedIds.add(id);
+  }
+
+  renderSelection();
+});
+
+btnPlay.addEventListener("click", (e) => {
+  if (selectedIds.size) {
+    step(divEl, DEFAULT_COOR, true)
+
+    btnPlay.textContent = "Pause"
+  }
+});
+
+renderSelection();
 
 // TODO: Add Drag & Drop functionality for animations vector with interaction user.
